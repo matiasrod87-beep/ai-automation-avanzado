@@ -1,0 +1,324 @@
+{
+  "name": "M2 · Worker 2 – Redacción de correo de respuesta",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "session_id"
+            },
+            {
+              "name": "mensaje_usuario"
+            },
+            {
+              "name": "intencion"
+            }
+          ]
+        }
+      },
+      "id": "8e7c912f-cf82-4987-bfa8-33803cc25e52",
+      "name": "Entrada desde Manager",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2880ed5-dd3c-432c-af95-ae6ce18e20a1",
+              "leftValue": "={{ ($json.mensaje_usuario || '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "47d9bc2a-1229-4ae8-8653-e5d2ce9ba2e9",
+      "name": "¿Entrada válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Sos el redactor comercial de Andes Digital, una agencia (ficticia) de desarrollo web y tiendas online para pymes de Argentina.\nTarea única: redactar el CUERPO de un correo de respuesta a la consulta informativa de un potencial cliente.\nReglas:\n- Español rioplatense, tono cordial y profesional, entre 80 y 140 palabras.\n- Respondé la consulta en términos generales sobre nuestros servicios: sitios web institucionales, tiendas online y mantenimiento web.\n- NO des precios cerrados, plazos garantizados ni descuentos; invitá a dejar nombre, contacto y presupuesto estimado para una propuesta a medida.\n- Firmá como \"Equipo comercial – Andes Digital\".\n- Devolvé solo el cuerpo del correo, sin asunto ni comentarios extra.\n\nConsulta del cliente:\n{{ $('Entrada desde Manager').item.json.mensaje_usuario }}"
+      },
+      "id": "f22e9038-2c7a-4a36-a615-26777d24d1da",
+      "name": "Redactor de correo",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        500,
+        0
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.3,
+          "maxOutputTokens": 1024
+        }
+      },
+      "id": "3302a6c8-8394-4581-9fb3-7dcb88986eec",
+      "name": "Gemini (Google)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        520,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "67ef4b89-f291-4f55-a720-288bb4ac1e7e",
+              "name": "status",
+              "value": "ok",
+              "type": "string"
+            },
+            {
+              "id": "5c8d7a05-e552-436d-a03e-022832aa3d55",
+              "name": "worker",
+              "value": "redaccion_correo",
+              "type": "string"
+            },
+            {
+              "id": "abc84cf3-fcea-4016-be5b-e4fa251e1ba4",
+              "name": "asunto",
+              "value": "Re: tu consulta a Andes Digital",
+              "type": "string"
+            },
+            {
+              "id": "89db0134-2ec5-46f3-abcb-964d80b78f37",
+              "name": "respuesta",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "1c9f9491-aac1-4df1-981e-8bdb0d6d4b14",
+              "name": "parametros_recibidos",
+              "value": "={{ JSON.stringify($('Entrada desde Manager').item.json) }}",
+              "type": "string"
+            },
+            {
+              "id": "697f8de4-2a0a-457b-be5f-dba8a801a632",
+              "name": "timestamp",
+              "value": "={{ $now.setZone('America/Argentina/Buenos_Aires').toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c17dc915-2917-4c76-ba33-8788527447c0",
+      "name": "Salida OK",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        840,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fb18d79c-5a56-44c1-8e4b-47f467e32e8a",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "4670c8c0-536f-4fdb-9315-7282e60c7fcb",
+              "name": "worker",
+              "value": "redaccion_correo",
+              "type": "string"
+            },
+            {
+              "id": "b06163b2-de34-4059-b7e8-18f001c32575",
+              "name": "error",
+              "value": "={{ $json.error ? ($json.error.message || JSON.stringify($json.error)) : 'Fallo del modelo de lenguaje' }}",
+              "type": "string"
+            },
+            {
+              "id": "ccdc66a3-799d-4fc3-a767-fa6b4cd975c2",
+              "name": "respuesta",
+              "value": "Recibimos tu consulta. En este momento no pudimos generar la respuesta automática; el equipo comercial te va a escribir a la brevedad.",
+              "type": "string"
+            },
+            {
+              "id": "1c4035f1-3bb1-4845-8463-1dfe5883a565",
+              "name": "parametros_recibidos",
+              "value": "={{ JSON.stringify($('Entrada desde Manager').item.json) }}",
+              "type": "string"
+            },
+            {
+              "id": "1adafe0f-a1fc-4228-aa99-6b3f6c6f7008",
+              "name": "timestamp",
+              "value": "={{ $now.setZone('America/Argentina/Buenos_Aires').toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8bc478fb-99fa-48b5-89b3-84c594d1787b",
+      "name": "Salida Error (modelo)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        840,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "406facc5-40a3-4270-b51f-952bb114c2e4",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "294ed0ce-682b-4538-88d0-545071bcdfcc",
+              "name": "worker",
+              "value": "redaccion_correo",
+              "type": "string"
+            },
+            {
+              "id": "63e73283-ffeb-43ec-904f-082ca3ff428c",
+              "name": "error",
+              "value": "mensaje_usuario vacío o ausente en el contrato de datos",
+              "type": "string"
+            },
+            {
+              "id": "0d4fe4da-8ac3-4672-9c13-b7cb7cdbe6bb",
+              "name": "respuesta",
+              "value": "No recibimos un mensaje para procesar. ¿Podés contarnos tu consulta?",
+              "type": "string"
+            },
+            {
+              "id": "d4d44a77-0222-4788-958c-784f9a8574de",
+              "name": "parametros_recibidos",
+              "value": "={{ JSON.stringify($('Entrada desde Manager').item.json) }}",
+              "type": "string"
+            },
+            {
+              "id": "5c1b6862-0e23-41d9-90ca-ebf628494dff",
+              "name": "timestamp",
+              "value": "={{ $now.setZone('America/Argentina/Buenos_Aires').toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4432205e-99a1-4e93-b3b9-fb4e7f1a5db9",
+      "name": "Salida Error (entrada inválida)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        500,
+        360
+      ]
+    }
+  ],
+  "connections": {
+    "Entrada desde Manager": {
+      "main": [
+        [
+          {
+            "node": "¿Entrada válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Entrada válida?": {
+      "main": [
+        [
+          {
+            "node": "Redactor de correo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salida Error (entrada inválida)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redactor de correo": {
+      "main": [
+        [
+          {
+            "node": "Salida OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salida Error (modelo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini (Google)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Redactor de correo",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "executionTimeout": 120,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {}
+}
